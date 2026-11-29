@@ -51,7 +51,7 @@
   var CORE_IDENTITY = ['name', 'pickle', 'label', 'emoji', 'tone', 'cat', 'sub', 'kind', 'role'];
 
   /* 처음 열었을 때 보이는 기본 데이터
-     — 여섯 고양이 비서: 사람 세 팀(건이·봉이·꼼꼼이)과 AI 직원 셋(클로드·지피티·안티그래비티) */
+     — 여섯 고양이 비서: 사람 세 팀(건이·봉이·이비서)과 AI 직원 셋(클로드·지피티·안티그래비티) */
   function seedState() {
     return {
       members: [
@@ -65,8 +65,8 @@
           role: '비서실장',
           sub: '비서실을 이끌고 일을 나눠 줘요'
         }),
-        member('kkomkkomi', '꼼꼼이', '꼼꼼이', '🧷', 'sky', {
-          label: '꼼꼼이',
+        member('kkomkkomi', '이비서', '이비서', '🧷', 'sky', {
+          label: '이비서',
           role: '비서',
           sub: '똑똑이 아래에서 맡은 일을 해요',
           cat: 'kkomkkomi'
@@ -116,7 +116,7 @@
   }
 
   /* 저장된 기본 구성원의 이름표·직책이 옛 값(GPT, 감시 실장 등)이면 지금 값으로 맞춰 주고,
-     빠진 기본 구성원(안티그래비티·꼼꼼이 등)은 채워 넣습니다.
+     빠진 기본 구성원(안티그래비티·이비서 등)은 채워 넣습니다.
      합류 시각처럼 사람이 정한 값은 그대로 둬요. */
   function mergeCoreMembers(list) {
     var arr = Array.isArray(list) ? list.slice() : [];
@@ -296,7 +296,7 @@
   };
 
   /* 이미 사는 중인 DB 의 기본 구성원을 지금 모습으로 맞춥니다.
-     - 빠진 기본 구성원(클로드·지피티·안티그래비티·꼼꼼이)은 새로 넣고
+     - 빠진 기본 구성원(클로드·지피티·안티그래비티·이비서)은 새로 넣고
      - 옛 이름표(GPT 등)나 고양이 모양이 없는 기본 구성원은 이름표·직책만 고쳐 씁니다.
      합류 시각(joinedAt)은 그대로 둬요. (직책은 가족이 정한 지금 값으로 맞춤) */
   FirebaseBackend.prototype._ensureCoreMembers = function () {

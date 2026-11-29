@@ -27,7 +27,7 @@
       inner: '#FFB0A0', ink: '#5A3B33', nose: '#EE7E92',
       collar: '#E98A5C', extra: 'flower'
     },
-    /* 꼼꼼이 — 회청색 털, 리본, 똑똑이 아래에서 일하는 비서 */
+    /* 이비서 — 회청색 털, 리본, 똑똑이 아래에서 일하는 비서 (구 꼼꼼이) */
     kkomkkomi: {
       fur: '#CBD5E4', furLight: '#EDF2FA', furDark: '#A2B0C6',
       inner: '#F9C9DF', ink: '#33414F', nose: '#EF8DA0',
