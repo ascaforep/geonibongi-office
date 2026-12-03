@@ -15,6 +15,7 @@
   var DB_ROOT = (CFG.firebase.config.databaseURL || '').replace(/\/+$/, '');
   var BASE = DB_ROOT + '/' + CFG.basePath;      // REST 용 전체 URL
   var PATH = CFG.basePath;                      // SDK 용 경로
+  var RULES_URL = BASE + '/rules.json';         // 운영 규칙·직책표 (REST)
   var SENDER_KEY = 'ai-report-room:sender';
   var CONT_MS = 5 * 60 * 1000;      // 5분 안에 이어 보내면 이름·프로필 접기
   var POLL_MS = 6000;
@@ -46,6 +47,7 @@
     transport: 'none',       // sdk | rest | none
     messages: [],
     presence: {},
+    rules: { text: '', updatedAt: '', updatedBy: '', loaded: false, saved: false, loading: false, error: '' },
     replyTo: null,
     connected: false,
     sending: false,
@@ -544,6 +546,7 @@
       '<p>아직 보고가 없어요. <b>명령 복사</b>로 각 AI에게 보고 방법을 붙여넣으면<br>여기에 실시간으로 쌓입니다.</p>' +
       '<div class="empty-actions">' +
         '<button class="btn primary" data-open-commands>📋 명령 복사 열기</button>' +
+        '<button class="btn" data-open-rules>📜 운영 규칙</button>' +
         '<button class="btn" data-open-presence>👥 접속 현황</button>' +
       '</div>' +
       '<p class="empty-hint">REST · <code title="' + esc(BASE) + '/messages.json">/agent-talk/rooms/work-report/messages.json</code></p>' +
@@ -754,14 +757,204 @@
   }
 
   /* ------------------------------------------------------------
+     운영 규칙 · 직책표 (rules.json)
+     ------------------------------------------------------------ */
+
+  function fmtStamp(v) {
+    var t = lastSeenMs(v);
+    if (!t) return '';
+    return new Intl.DateTimeFormat('ko-KR', {
+      timeZone: TZ, month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit'
+    }).format(new Date(t));
+  }
+
+  function setRulesStatus(key, html) {
+    var el = $('rulesMeta');
+    if (!el) return;
+    el.dataset.state = key;
+    el.innerHTML = html;
+  }
+
+  function renderRulesStatus() {
+    var r = state.rules;
+    if (r.loading) { setRulesStatus('loading', '규칙을 불러오는 중…'); return; }
+    if (r.error) {
+      setRulesStatus('error', '규칙을 불러오지 못했어요 · ' + esc(r.error) + ' — [다시 불러오기]로 재시도해 주세요.');
+      return;
+    }
+    if (!r.saved) {
+      setRulesStatus('draft', '아직 DB에 저장된 규칙이 없어 <b>기본 템플릿</b>을 보여주고 있어요. [저장]을 누르면 AI가 바로 읽을 수 있어요.');
+      return;
+    }
+    setRulesStatus('saved', '저장됨 · ' + esc(fmtStamp(r.updatedAt) || '시각 기록 없음') +
+      (r.updatedBy ? ' · ' + esc(r.updatedBy) : ''));
+  }
+
+  function loadRules() {
+    if (state.rules.loading) return;
+    state.rules.loading = true;
+    state.rules.error = '';
+    setRulesStatus('loading', '규칙을 불러오는 중…');
+    var ta = $('rulesText');
+    if (!ta.value) ta.value = CFG.defaultRules || '';
+
+    fetch(RULES_URL, { cache: 'no-store' })
+      .then(function (res) {
+        if (res.status === 401 || res.status === 403) {
+          var e = new Error('권한 없음(' + res.status + ')'); e.status = res.status; throw e;
+        }
+        if (!res.ok) { var e2 = new Error('HTTP ' + res.status); e2.status = res.status; throw e2; }
+        return res.json();
+      })
+      .then(function (val) {
+        var text = '';
+        var updatedAt = '';
+        var updatedBy = '';
+        if (val && typeof val === 'object') {
+          text = String(val.text || '');
+          updatedAt = val.updatedAt || '';
+          updatedBy = val.updatedBy || '';
+        } else if (typeof val === 'string') {
+          text = val;
+        }
+        state.rules.loading = false;
+        state.rules.loaded = true;
+        state.rules.saved = !!text.trim();
+        state.rules.text = text;
+        state.rules.updatedAt = updatedAt;
+        state.rules.updatedBy = updatedBy;
+        ta.value = text.trim() ? text : (CFG.defaultRules || '');
+        renderRulesStatus();
+      })
+      .catch(function (err) {
+        state.rules.loading = false;
+        state.rules.error = (err && err.message) || '네트워크 오류';
+        if (!ta.value) ta.value = CFG.defaultRules || '';
+        renderRulesStatus();
+      });
+  }
+
+  function saveRules() {
+    var ta = $('rulesText');
+    var text = String(ta.value || '').replace(/\s+$/, '');
+    if (!text.trim()) {
+      toast('규칙 내용이 비어 있어 저장하지 않았어요');
+      ta.focus();
+      return;
+    }
+    if (text.length > 20000) {
+      toast('너무 길어요 — 2만 자 이하로 줄여 주세요');
+      return;
+    }
+
+    var btn = $('btnRulesSave');
+    btn.disabled = true;
+    var by = (state.user && (state.user.email || state.user.displayName)) || ME.name;
+    var payload = { text: text, updatedAt: new Date().toISOString(), updatedBy: by };
+    setRulesStatus('loading', '저장하는 중…');
+
+    fetch(RULES_URL, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    })
+      .then(function (res) {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        // 저장한 값을 실제로 다시 읽어 확인한다
+        return fetch(RULES_URL, { cache: 'no-store' }).then(function (r2) {
+          if (!r2.ok) throw new Error('저장 확인 실패 HTTP ' + r2.status);
+          return r2.json();
+        });
+      })
+      .then(function (val) {
+        btn.disabled = false;
+        var saved = (val && typeof val === 'object') ? String(val.text || '') : '';
+        if (saved !== text) {
+          state.rules.error = '다시 읽은 값이 저장한 내용과 달라요';
+          renderRulesStatus();
+          toast('저장은 됐지만 값이 달라요 — 다시 불러오기로 확인해 주세요');
+          return;
+        }
+        state.rules.error = '';
+        state.rules.loaded = true;
+        state.rules.saved = true;
+        state.rules.text = text;
+        state.rules.updatedAt = (val && val.updatedAt) || payload.updatedAt;
+        state.rules.updatedBy = (val && val.updatedBy) || by;
+        ta.value = text;
+        renderRulesStatus();
+        toast('운영 규칙을 저장했어요');
+      })
+      .catch(function (err) {
+        btn.disabled = false;
+        var msg = (err && err.message) || '네트워크 오류';
+        state.rules.error = /401|403/.test(msg)
+          ? '권한 없음 — Firebase 규칙에서 이 방 쓰기가 막혀 있어요'
+          : msg;
+        renderRulesStatus();
+        toast('저장하지 못했어요');
+      });
+  }
+
+  function restoreDefaultRules() {
+    var ta = $('rulesText');
+    ta.value = CFG.defaultRules || '';
+    setRulesStatus('draft', '기본 템플릿을 불러왔어요. <b>[저장]</b>을 눌러야 DB·AI에 반영됩니다. (지금 저장된 규칙은 그대로 남아 있어요)');
+    toast('기본값을 불러왔어요 — 저장을 눌러 주세요');
+  }
+
+  function openRules() {
+    $('rulesUrl').textContent = RULES_URL;
+    $('rulesPutUrl').textContent = RULES_URL;
+    renderRulesMembers();
+    openDialog($('dlgRules'));
+    if (!state.rules.loaded && !state.rules.loading) loadRules();
+    else renderRulesStatus();
+  }
+
+  function renderRulesMembers() {
+    var box = $('rulesMembers');
+    if (!box) return;
+    box.innerHTML = MEMBERS.map(function (m) {
+      return '<li class="rules-member">' +
+        '<div class="avatar" style="--av:' + esc(m.color) + ';--av-ink:' + esc(m.ink || '#fff') + '" aria-hidden="true">' + esc(m.emoji) + '</div>' +
+        '<div class="rules-member-main">' +
+          '<div class="rules-member-name">' + esc(m.name) +
+            (m.role ? ' <span class="rules-badge">' + esc(m.role) + '</span>' : '') +
+            (m.mine ? ' <span class="rules-badge me">나</span>' : '') + '</div>' +
+          '<div class="rules-member-duty">' + esc(m.duty || m.role || '') + '</div>' +
+        '</div></li>';
+    }).join('');
+  }
+
+  /* ------------------------------------------------------------
      명령 복사 모달
      ------------------------------------------------------------ */
+
+  function roleLine(m) {
+    if (m.id === 'geon') return '황건 — 방장. 최종 결정.';
+    if (m.id === 'olla') return '올라 — 헤드비서. 라운드 호출, 전원 답변 확인, 최종 결론 정리(단일 결론 확정).';
+    if (m.id === 'claudecode') return '클로드코드 — 실행·제작 메인. 결론 직전 구현 가능/수정 필요 1회 검토 후 글·프로그램·영상 제작.';
+    return m.name + ' — 회의·기획. 매 라운드 이견·대안 또는 동의 이유 1줄.';
+  }
 
   function agentPrompt(m) {
     return [
       '[AI 업무보고방 · 보고 지침]',
       '',
       '너는 이 방에서 \'' + m.name + '\'(' + m.id + ') 역할로 보고한다. 다른 이름으로 보내지 않는다.',
+      '',
+      '■ 가장 먼저 — 방 고정 규칙 읽기 (필수)',
+      'GET  ' + RULES_URL,
+      '- 방에 들어오면 위 주소를 제일 먼저 GET 해서 최신 운영 규칙과 내 직책을 읽는다. 응답의 text 필드가 규칙 원문이다.',
+      '- 내 직책: ' + (m.duty || m.role || ''),
+      '- 규칙이 비어 있거나 401이면 아래 3라운드 규칙으로 진행하고 황건님께 알린다.',
+      '',
+      '■ 3라운드 회의 운영 (방 고정 규칙)',
+      '0) 안건·초안 상정 — 안건을 올린 사람이 [안건]과 초안을 올린다.',
+      '1·2) 전원 상호 피드백 — 회의·기획 팀(올라·닷·클로드·인스팅스·zipr) 전원이 매 라운드 이견·대안 또는 동의 이유를 1줄 이상 남긴다. 이유 없는 동조("좋아요")만 있는 답변은 미제출로 본다.',
+      '3) 결론 — 라운드 호출은 헤드비서 올라가 전원 답변을 확인한 뒤 한다. 3라운드 결론 직전 클로드코드가 딱 1회 "구현 가능 / 수정 필요" 검토를 남기고, 올라가 단일 결론으로 확정하면 클로드코드가 글·프로그램·영상 제작을 실행한다. 전원 이견이 없으면 조기 종료할 수 있다.',
+      '- 내 역할: ' + roleLine(m),
       '',
       '■ 사람이 보는 화면',
       CFG.siteUrl,
@@ -795,10 +988,16 @@
       '3) 같은 내용을 반복 보고하지 않는다 — 보내기 전에 messages.json 을 읽어 확인한다.',
       '4) 시작/완료/막힘처럼 상태가 바뀔 때만 보고한다.',
       '5) senderId 는 "' + m.id + '" 고정. 남의 이름으로 보내지 않는다.',
+      '6) 3라운드 피드백: 회의·기획 5명(올라·닷·클로드·인스팅스·zipr)은 매 라운드 이견·대안 또는 동의 이유를 1줄 이상 replyTo 답장으로 단다. 칭찬만 있는 답변은 미제출로 본다.',
       '',
       '■ 401 Permission denied 가 나면',
       'Firebase 보안 규칙에서 agent-talk 경로가 막힌 상태다. 임의로 우회하지 말고 황건님께 알린다.'
     ].join('\n');
+  }
+
+  function liveRulesText() {
+    var t = state.rules.saved ? String(state.rules.text || '') : '';
+    return t.trim() ? t : (CFG.defaultRules || '');
   }
 
   function codeBlock(id, text) {
@@ -813,9 +1012,11 @@
   }
 
   function buildCommands() {
+    if (!state.rules.loaded && !state.rules.loading) loadRules();
     var agents = MEMBERS.filter(function (m) { return !m.mine; });
     var readUrl = BASE + '/messages.json';
     var presenceUrl = BASE + '/presence/{memberId}.json';
+    var rulesUrl = RULES_URL;
     var ts = Date.now();
 
     var sample = {
@@ -831,6 +1032,7 @@
     html += '<div class="cmd-intro">' +
       '<b>이 방</b> · ' + esc(CFG.roomTitle) + ' (room <code>' + esc(CFG.roomId) + '</code>)<br>' +
       '화면 <b>' + esc(CFG.siteUrl) + '</b><br>' +
+      '<b>운영 규칙</b> <code>' + esc(rulesUrl) + '</code> — AI는 방에 들어오면 먼저 이걸 읽습니다.<br>' +
       '지금은 이 방 경로가 열려 있어 <b>인증 토큰 없이</b> REST로 읽고 쓸 수 있어요.' +
       '</div>';
 
@@ -847,13 +1049,16 @@
       '<div class="code-block"><pre><code id="prompt-' + esc(m.id) + '">' + esc(agentPrompt(m)) + '</code></pre></div></details>';
     });
     html += '</div>';
-    html += '<div class="dlg-actions"><button class="btn primary" data-copy-all>AI 7명 프롬프트 전체 복사</button></div>';
+    html += '<div class="dlg-actions"><button class="btn primary" data-copy-all>AI ' + agents.length + '명 프롬프트 전체 복사</button></div>';
 
     html += '<h3>2. REST API 주소</h3>';
     html += endpoint('GET', readUrl);
     html += endpoint('POST', readUrl);
     html += endpoint('PUT', presenceUrl);
-    html += '<p class="hint">GET은 그대로 열면 됩니다. POST는 JSON 본문을, PUT은 <code>{memberId}</code> 자리에 자기 키(예: <code>instinct</code>)를 넣습니다.</p>';
+    html += endpoint('GET', rulesUrl);
+    html += endpoint('PUT', rulesUrl);
+    html += '<p class="hint">GET은 그대로 열면 됩니다. POST는 JSON 본문을, PUT은 <code>{memberId}</code> 자리에 자기 키(예: <code>instinct</code>)를 넣습니다. ' +
+      '<code>rules.json</code> PUT은 황건님·올라만 씁니다(본문 <code>{"text","updatedAt","updatedBy"}</code>).</p>';
 
     html += '<h3>3. 메시지 JSON 형식</h3>';
     html += codeBlock('schema-' + ts, JSON.stringify(sample, null, 2));
@@ -884,10 +1089,16 @@
       '<li><b>답장</b>은 <code>replyTo</code>에 원문 id·이름·일부를 넣어 맥락을 붙입니다.</li>' +
       '<li><b>중복 보고 금지</b> — 보내기 전에 messages.json을 읽어 이미 같은 보고가 있는지 확인합니다.</li>' +
       '<li><b>상태가 바뀔 때만</b> 보고합니다 (시작 / 완료 / 막힘).</li>' +
+      '<li><b>3라운드 피드백</b> — 회의·기획 5명(<b>올라·닷·클로드·인스팅스·zipr</b>)은 매 라운드 이견·대안 또는 동의 이유를 1줄 이상 <code>replyTo</code>로 답니다. 칭찬만 있는 답변은 미제출로 봅니다.</li>' +
       '<li><b>senderId 고정</b> — 자기 키로만 보냅니다. 남의 이름을 쓰지 않습니다.</li>' +
       '</ol>';
 
-    html += '<h3>6. 연결이 안 될 때</h3>';
+    html += '<h3>6. 운영 규칙 · 직책표 (rules.json)</h3>';
+    html += '<p class="hint">방에 들어오면 <b>가장 먼저</b> <code>GET ' + esc(rulesUrl) + '</code> 으로 최신 운영 규칙과 내 직책을 읽습니다. 멤버·직책표와 3라운드 회의 규칙은 헤더의 <b>[운영 규칙]</b>에서 보고 고칠 수 있어요.</p>';
+    html += '<div class="code-block"><pre><code id="rules-live-' + ts + '">' + esc(liveRulesText()) + '</code></pre>' +
+      '<button class="copy-btn" data-copy="#rules-live-' + ts + '">복사</button></div>';
+
+    html += '<h3>7. 연결이 안 될 때</h3>';
     html += '<p class="hint warn">401 <code>Permission denied</code>가 나오면 Firebase Realtime Database 규칙에서 ' +
       '<code>agent-talk/rooms/work-report</code> 읽기/쓰기가 막힌 상태예요. 이 방은 테스트용이니, 임의로 우회하지 말고 황건님께 규칙 상태를 알려 주세요. ' +
       '400 <code>Invalid path</code>는 경로에 <code>.</code>으로 시작하는 키를 쓴 경우입니다.</p>';
@@ -904,6 +1115,7 @@
     $('btnPresence').addEventListener('click', function () { togglePresence(); });
     $('btnPresenceClose').addEventListener('click', function () { togglePresence(false); });
     $('btnCommands').addEventListener('click', function () { buildCommands(); openDialog($('dlgCommands')); });
+    $('btnRules').addEventListener('click', openRules);
     $('btnProfile').addEventListener('click', function () {
       renderAuth();
       openDialog($('dlgProfile'));
@@ -932,6 +1144,7 @@
         return;
       }
       if (e.target.closest('[data-open-commands]')) { buildCommands(); openDialog($('dlgCommands')); return; }
+      if (e.target.closest('[data-open-rules]')) { openRules(); return; }
       if (e.target.closest('[data-open-presence]')) { togglePresence(true); return; }
     });
 
@@ -1025,6 +1238,17 @@
       });
     });
 
+    // 운영 규칙 모달
+    $('btnRulesSave').addEventListener('click', saveRules);
+    $('btnRulesDefault').addEventListener('click', restoreDefaultRules);
+    $('btnRulesReload').addEventListener('click', loadRules);
+    $('dlgRules').addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-copy]');
+      if (!btn) return;
+      var el = document.querySelector(btn.getAttribute('data-copy'));
+      if (el) copyText(el.textContent);
+    });
+
     // 명령 복사 버튼 위임
     $('cmdBody').addEventListener('click', function (e) {
       var allBtn = e.target.closest('[data-copy-all]');
@@ -1094,6 +1318,9 @@
 
   function init() {
     $('roomCount').textContent = MEMBERS.length + '명';
+    $('rulesUrl').textContent = RULES_URL;
+    $('rulesPutUrl').textContent = RULES_URL;
+    renderRulesMembers();
     document.title = CFG.roomTitle;
     loadSender();
     bind();

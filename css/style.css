@@ -1077,6 +1077,110 @@ code, pre { font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, m
 .rules-list li { margin-bottom: 2px; }
 .rules-list b { color: #2C3A46; }
 
+/* 운영 규칙 모달 */
+.rules-h {
+  font-size: 12.5px;
+  color: #2C3A46;
+  margin: 14px 0 7px;
+  letter-spacing: -.1px;
+}
+
+.rules-h:first-child { margin-top: 0; }
+
+.rules-members {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid #E4EAEF;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.rules-member {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 11px;
+  background: #FFFFFF;
+  border-bottom: 1px solid #EFF3F6;
+}
+
+.rules-member:last-child { border-bottom: 0; }
+.rules-member .avatar { width: 28px; height: 28px; font-size: 14px; flex: 0 0 auto; margin: 0; }
+.rules-member-main { min-width: 0; }
+.rules-member-name {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #2C3A46;
+}
+.rules-badge {
+  font-size: 10px;
+  font-weight: 600;
+  color: #4A7DBB;
+  background: #EAF1F9;
+  border-radius: 6px;
+  padding: 1px 6px;
+}
+.rules-badge.me { color: #7A5200; background: #FFF3CD; }
+.rules-member-duty {
+  font-size: 11px;
+  line-height: 1.5;
+  color: #6C7680;
+  margin-top: 2px;
+}
+
+.rules-flow {
+  margin: 0;
+  padding-left: 19px;
+  font-size: 11.8px;
+  line-height: 1.7;
+  color: #44515D;
+}
+.rules-flow li { margin-bottom: 5px; }
+.rules-flow b { color: #2C3A46; }
+
+.rules-status {
+  font-size: 11.5px;
+  line-height: 1.55;
+  border-radius: 10px;
+  padding: 8px 11px;
+  background: #F5F8FA;
+  color: #6C7680;
+  margin-bottom: 10px;
+}
+
+.rules-status[data-state="saved"] { background: #EDF7F1; color: #2C6B4F; }
+.rules-status[data-state="draft"] { background: #FFF7E6; color: #7A5200; }
+.rules-status[data-state="error"] { background: #FDF0F0; color: #8A3232; }
+
+.rules-editor {
+  width: 100%;
+  min-height: 260px;
+  max-height: 46dvh;
+  resize: vertical;
+  border: 1px solid #DDE4E9;
+  border-radius: 12px;
+  background: #FBFCFD;
+  color: #2E3A45;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11.8px;
+  line-height: 1.65;
+  padding: 11px 12px;
+  margin-bottom: 8px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.rules-editor:focus {
+  outline: none;
+  border-color: #D3DCE4;
+  background: #FFFFFF;
+  box-shadow: 0 0 0 3px rgba(74, 125, 187, .1);
+}
+
 /* ---------- 토스트 ---------- */
 .toast {
   position: fixed;
