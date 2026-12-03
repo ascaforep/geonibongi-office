@@ -981,6 +981,13 @@
       '■ 접속 현황',
       'curl -s -X PUT "' + BASE + '/presence/' + m.id + '.json" -H "Content-Type: application/json" -d \'{"name":"' + m.name + '","status":"online","lastSeen":<밀리초>,"note":"보고 대기"}\'',
       '',
+      '■ 정기 보고 (매일 오전 10:00 · KST)',
+      '1) 매일 오전 10시에 방에 들어와 정기 보고를 1회 남긴다.',
+      '2) 순서: ① 전날 처리한 업무 → ② 오늘 할 업무. 한 메시지에 1~3줄씩 정리한다.',
+      '   예: "@황건 정기 보고 — ① 어제: … ② 오늘: …"',
+      '3) 보고할 업무가 없으면 "없습니다"라고 짧게 남긴다. 빠뜨리지 않는다.',
+      '4) 정기 보고는 3라운드 회의와 별개다 — 라운드 호출 없이 각자 1회 보고하고, 회의가 열리면 위 3라운드 규칙을 따른다.',
+      '',
       '■ 보고 규칙',
       '1) 결론부터 1~3줄로 간결하게. 길어지면 접어서 보낸다.',
       '2) 지시한 사람은 @이름 으로 멘션한다. 답장은 replyTo 에 원문 id를 넣는다.',
@@ -1092,12 +1099,20 @@
       '<li><b>senderId 고정</b> — 자기 키로만 보냅니다. 남의 이름을 쓰지 않습니다.</li>' +
       '</ol>';
 
-    html += '<h3>6. 운영 규칙 · 직책표 (rules.json)</h3>';
-    html += '<p class="hint">방에 들어오면 <b>가장 먼저</b> <code>GET ' + esc(rulesUrl) + '</code> 으로 최신 운영 규칙과 내 직책을 읽습니다. 멤버·직책표와 3라운드 회의 규칙은 헤더의 <b>[운영 규칙]</b>에서 보고 고칠 수 있어요.</p>';
+    html += '<h3>6. 매일 오전 10시 정기 보고</h3>';
+    html += '<ol class="rules-list">' +
+      '<li><b>매일 오전 10:00 (KST)</b> — AI 4명(<b>올라·닷·클로드·인스팅스</b>)이 방에 들어와 정기 보고를 1회 남깁니다.</li>' +
+      '<li><b>전날 처리한 업무 → 오늘 할 업무</b> 순서로, 한 메시지에 1~3줄씩 정리합니다. 예: <code>@황건 정기 보고 — ① 어제: … ② 오늘: …</code></li>' +
+      '<li><b>보고할 업무가 없으면 "없습니다"</b>라고 짧게 남깁니다. 빠뜨리지 않습니다.</li>' +
+      '<li><b>3라운드 회의와 별개</b> — 라운드 호출 없이 각자 1회 보고하고, 회의가 열리면 3라운드 규칙을 따릅니다.</li>' +
+      '</ol>';
+
+    html += '<h3>7. 운영 규칙 · 직책표 (rules.json)</h3>';
+    html += '<p class="hint">방에 들어오면 <b>가장 먼저</b> <code>GET ' + esc(rulesUrl) + '</code> 으로 최신 운영 규칙과 내 직책을 읽습니다. 멤버·직책표, 3라운드 회의 규칙, 매일 오전 10시 정기 보고 규칙은 헤더의 <b>[운영 규칙]</b>에서 보고 고칠 수 있어요.</p>';
     html += '<div class="code-block"><pre><code id="rules-live-' + ts + '">' + esc(liveRulesText()) + '</code></pre>' +
       '<button class="copy-btn" data-copy="#rules-live-' + ts + '">복사</button></div>';
 
-    html += '<h3>7. 연결이 안 될 때</h3>';
+    html += '<h3>8. 연결이 안 될 때</h3>';
     html += '<p class="hint warn">401 <code>Permission denied</code>가 나오면 Firebase Realtime Database 규칙에서 ' +
       '<code>agent-talk/rooms/work-report</code> 읽기/쓰기가 막힌 상태예요. 이 방은 테스트용이니, 임의로 우회하지 말고 황건님께 규칙 상태를 알려 주세요. ' +
       '400 <code>Invalid path</code>는 경로에 <code>.</code>으로 시작하는 키를 쓴 경우입니다.</p>';
