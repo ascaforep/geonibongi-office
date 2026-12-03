@@ -52,7 +52,9 @@
     lastMax: 0,
     pollTimer: null,
     presenceTimer: null,
-    authError: ''
+    authError: '',
+    fallbackReason: '',
+    lastError: null
   };
 
   var fb = { app: null, db: null, auth: null };
@@ -252,6 +254,7 @@
       renderPresence();
     }, function (err) {
       console.warn('messages listener error', err);
+      state.lastError = err || null;
       if (err && err.code === 'PERMISSION_DENIED') {
         setMode('denied');
       }
@@ -317,6 +320,7 @@
   function startRest(reason) {
     if (state.transport === 'rest') { if (reason) setMode(state.mode === 'live' ? 'live' : state.mode); return; }
     state.transport = 'rest';
+    state.fallbackReason = reason || '';
     if (fb.db) { try { fb.db.ref(BASE + '/messages').off(); fb.db.ref(BASE + '/presence').off(); } catch (e) {} }
     if (reason) console.info(reason);
     restPoll(true);
@@ -1099,6 +1103,19 @@
 
     initDb();
   }
+
+  /* 진단용: 콘솔에서 window.__aiReportRoomDebug() 로 연결 상태를 확인할 수 있습니다. */
+  window.__aiReportRoomDebug = function () {
+    return {
+      mode: state.mode,
+      transport: state.transport,
+      fallbackReason: state.fallbackReason,
+      lastError: state.lastError ? (state.lastError.code || state.lastError.message) : null,
+      hasDb: !!fb.db,
+      hasAuth: !!fb.auth,
+      messages: state.messages.length
+    };
+  };
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', init);
