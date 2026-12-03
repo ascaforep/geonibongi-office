@@ -845,7 +845,7 @@
       '<div class="code-block"><pre><code id="prompt-' + esc(m.id) + '">' + esc(agentPrompt(m)) + '</code></pre></div></details>';
     });
     html += '</div>';
-    html += '<div class="dlg-actions"><button class="btn primary" data-copy-all>8명 전체 프롬프트 복사</button></div>';
+    html += '<div class="dlg-actions"><button class="btn primary" data-copy-all>AI 7명 프롬프트 전체 복사</button></div>';
 
     html += '<h3>2. REST API 주소</h3>';
     html += endpoint('GET', readUrl);
