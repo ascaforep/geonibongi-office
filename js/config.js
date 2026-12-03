@@ -39,7 +39,7 @@ window.ROOM_CONFIG = {
 
   /* 참여자 8명 — id 는 Firebase 키로 쓰이므로 바꾸지 않는 편이 좋습니다. */
   members: [
-    { id: 'geon',        name: '황건',       role: '방장 · 나',        emoji: '🧑‍💼', color: '#FEE500', ink: '#3A2E00', mine: true },
+    { id: 'geon',        name: '황건',       role: '방장',            emoji: '🧑‍💼', color: '#FEE500', ink: '#3A2E00', mine: true },
     { id: 'olla',        name: '올라',       role: '피클 · 감사팀',    emoji: '🐱', color: '#B497E7', ink: '#FFFFFF' },
     { id: 'instinct',    name: '인스팅스',   role: 'Instinct',        emoji: '🦊', color: '#FF7A8A', ink: '#FFFFFF' },
     { id: 'zipr',        name: 'zipr',      role: 'ZiPR',            emoji: '⚡', color: '#5B6CE1', ink: '#FFFFFF' },

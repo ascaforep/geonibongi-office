@@ -596,7 +596,7 @@
     });
 
     list.innerHTML = html;
-    $('presenceSummary').textContent = online + '명 접속 중 · ' + MEMBERS.length + '명';
+    $('presenceSummary').textContent = MEMBERS.length + '명 중 ' + online + '명 접속 중';
   }
 
   /* ------------------------------------------------------------
@@ -962,9 +962,9 @@
 
     // 멘션
     $('mentionToggle').addEventListener('click', function () {
-      var chips = $('mentionChips');
-      var open = chips.hidden;
-      chips.hidden = !open;
+      var bar = $('mentionBar');
+      var open = bar.hidden;
+      bar.hidden = !open;
       this.setAttribute('aria-expanded', String(open));
     });
     $('mentionChips').addEventListener('click', function (e) {
