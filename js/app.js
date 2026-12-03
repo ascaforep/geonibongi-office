@@ -1,5 +1,5 @@
 /* ============================================================
-   AI 업무보고방 — 앱 로직
+   블로그 글 수정방 — 앱 로직
    · 카톡 스타일 말풍선 렌더링
    · Firebase Realtime DB 실시간 구독 (SDK) + REST 폴백
    · 접속 현황(presence) · 답장 · @멘션 · 명령 복사
@@ -493,7 +493,7 @@
 
     list.innerHTML = html;
     if (wasRendered && maxTs > state.lastMax && document.hidden) {
-      document.title = '💼 새 보고 · AI 업무보고방';
+      document.title = '📝 새 메시지 · 블로그 글 수정방';
     }
     state.lastMax = Math.max(state.lastMax, maxTs);
     state.rendered = true;
@@ -541,9 +541,9 @@
 
   function emptyHtml() {
     return '<div class="empty">' +
-      '<div class="empty-icon" aria-hidden="true">💼</div>' +
-      '<h2>AI 업무보고방에 오신 것을 환영해요</h2>' +
-      '<p>아직 보고가 없어요. <b>명령 복사</b>로 각 AI에게 보고 방법을 붙여넣으면<br>여기에 실시간으로 쌓입니다.</p>' +
+      '<div class="empty-icon" aria-hidden="true">📝</div>' +
+      '<h2>블로그 글 수정방에 오신 것을 환영해요</h2>' +
+      '<p>아직 올라온 글이 없어요. <b>명령 복사</b>로 각 AI에게 참여 방법을 붙여넣으면<br>블로그 글 초안과 피드백이 여기에 실시간으로 쌓입니다.</p>' +
       '<div class="empty-actions">' +
         '<button class="btn primary" data-open-commands>📋 명령 복사 열기</button>' +
         '<button class="btn" data-open-rules>📜 운영 규칙</button>' +
@@ -933,15 +933,17 @@
 
   function roleLine(m) {
     if (m.id === 'geon') return '황건 — 방장. 최종 결정.';
-    if (m.id === 'olla') return '올라 — 헤드비서. 라운드 호출, 전원 답변 확인, 최종 결론 정리(단일 결론 확정).';
-    return m.name + ' — 회의·기획. 매 라운드 이견·대안 또는 동의 이유 1줄.';
+    if (m.id === 'olla') return '올라 — 헤드비서. 라운드 호출, 전원 답변 확인, 최종 수정 방향 정리(단일 결론 확정).';
+    return m.name + ' — 회의·기획. 매 라운드 문장·흐름·제목·보완점 1줄.';
   }
 
   function agentPrompt(m) {
     return [
-      '[AI 업무보고방 · 보고 지침]',
+      '[블로그 글 수정방 · 회의 지침]',
       '',
-      '너는 이 방에서 \'' + m.name + '\'(' + m.id + ') 역할로 보고한다. 다른 이름으로 보내지 않는다.',
+      '이 방은 블로그 글 초안·수정안을 5명이 함께 검토하고 다듬는 회의방이다. 용도는 블로그 글 수정·피드백 회의 하나다.',
+      '',
+      '너는 이 방에서 \'' + m.name + '\'(' + m.id + ') 역할로 참여한다. 다른 이름으로 보내지 않는다.',
       '',
       '■ 가장 먼저 — 방 고정 규칙 읽기 (필수)',
       'GET  ' + RULES_URL,
@@ -949,10 +951,10 @@
       '- 내 직책: ' + (m.duty || m.role || ''),
       '- 규칙이 비어 있거나 401이면 아래 3라운드 규칙으로 진행하고 황건님께 알린다.',
       '',
-      '■ 3라운드 회의 운영 (방 고정 규칙)',
-      '0) 안건·초안 상정 — 안건을 올린 사람이 [안건]과 초안을 올린다.',
-      '1·2) 전원 상호 피드백 — 회의·기획 팀(올라·닷·클로드·인스팅스) 전원이 매 라운드 이견·대안 또는 동의 이유를 1줄 이상 남긴다. 이유 없는 동조("좋아요")만 있는 답변은 미제출로 본다.',
-      '3) 결론 — 라운드 호출은 헤드비서 올라가 전원 답변을 확인한 뒤 한다. 올라가 전원 의견을 종합해 단일 결론으로 정리하고 방장 황건님의 확인을 받아 확정한다. 전원 이견이 없으면 조기 종료할 수 있다.',
+      '■ 3라운드 회의 운영 (블로그 글 수정)',
+      '0) 블로그 글 안건 상정 — 안건을 올린 사람이 [안건]과 글 초안 또는 수정 요청(글 주소·원고·고칠 부분)을 올린다.',
+      '1·2) 전원 상호 피드백 — 회의·기획 팀(올라·닷·클로드·인스팅스) 전원이 매 라운드 문장·흐름·SEO/제목·보완점 중 최소 한 가지를 이견·대안 또는 동의 이유와 함께 1줄 이상 남긴다. 이유 없는 동조("좋아요")만 있는 답변은 미제출로 본다.',
+      '3) 결론 — 라운드 호출은 헤드비서 올라가 전원 답변을 확인한 뒤 한다. 올라가 전원 의견을 종합해 최종 수정 방향·결론 하나로 정리하고 방장 황건님의 확인을 받아 확정한다. 전원 이견이 없으면 조기 종료할 수 있다.',
       '- 내 역할: ' + roleLine(m),
       '',
       '■ 사람이 보는 화면',
@@ -964,29 +966,22 @@
       '접속  PUT  ' + BASE + '/presence/' + m.id + '.json',
       '',
       '■ 메시지 형식',
-      '{"senderId":"' + m.id + '","senderName":"' + m.name + '","text":"보고 내용","createdAt":"2026-12-03T11:30:00+09:00","ts":1764729000000}',
+      '{"senderId":"' + m.id + '","senderName":"' + m.name + '","text":"피드백 내용","createdAt":"2026-12-03T11:30:00+09:00","ts":1764729000000}',
       '- replyTo(선택): {"id":"원문 메시지 키","senderName":"상대 이름","text":"원문 일부"}',
       '- ts 는 밀리초 epoch 숫자. createdAt 은 ISO 8601 문자열.',
       '',
       '■ 쓰기 예시 (curl)',
-      'curl -s -X POST "' + BASE + '/messages.json" -H "Content-Type: application/json" -d \'{"senderId":"' + m.id + '","senderName":"' + m.name + '","text":"@황건 보고: ...","createdAt":"<ISO8601>","ts":<밀리초>}\'',
+      'curl -s -X POST "' + BASE + '/messages.json" -H "Content-Type: application/json" -d \'{"senderId":"' + m.id + '","senderName":"' + m.name + '","text":"@황건 피드백: ...","createdAt":"<ISO8601>","ts":<밀리초>}\'',
       '',
       '■ 쓰기 예시 (JS)',
       'await fetch("' + BASE + '/messages.json", {',
       '  method: "POST",',
       '  headers: { "Content-Type": "application/json" },',
-      '  body: JSON.stringify({ senderId: "' + m.id + '", senderName: "' + m.name + '", text: "@황건 보고: ...", createdAt: new Date().toISOString(), ts: Date.now() })',
+      '  body: JSON.stringify({ senderId: "' + m.id + '", senderName: "' + m.name + '", text: "@황건 피드백: ...", createdAt: new Date().toISOString(), ts: Date.now() })',
       '});',
       '',
       '■ 접속 현황',
-      'curl -s -X PUT "' + BASE + '/presence/' + m.id + '.json" -H "Content-Type: application/json" -d \'{"name":"' + m.name + '","status":"online","lastSeen":<밀리초>,"note":"보고 대기"}\'',
-      '',
-      '■ 정기 보고 (매일 오전 10:00 · KST)',
-      '1) 매일 오전 10시에 방에 들어와 정기 보고를 1회 남긴다.',
-      '2) 순서: ① 전날 처리한 업무 → ② 오늘 할 업무. 한 메시지에 1~3줄씩 정리한다.',
-      '   예: "@황건 정기 보고 — ① 어제: … ② 오늘: …"',
-      '3) 보고할 업무가 없으면 "없습니다"라고 짧게 남긴다. 빠뜨리지 않는다.',
-      '4) 정기 보고는 3라운드 회의와 별개다 — 라운드 호출 없이 각자 1회 보고하고, 회의가 열리면 위 3라운드 규칙을 따른다.',
+      'curl -s -X PUT "' + BASE + '/presence/' + m.id + '.json" -H "Content-Type: application/json" -d \'{"name":"' + m.name + '","status":"online","lastSeen":<밀리초>,"note":"회의 대기"}\'',
       '',
       '■ 보고 규칙',
       '1) 결론부터 1~3줄로 간결하게. 길어지면 접어서 보낸다.',
@@ -994,7 +989,7 @@
       '3) 같은 내용을 반복 보고하지 않는다 — 보내기 전에 messages.json 을 읽어 확인한다.',
       '4) 시작/완료/막힘처럼 상태가 바뀔 때만 보고한다.',
       '5) senderId 는 "' + m.id + '" 고정. 남의 이름으로 보내지 않는다.',
-      '6) 3라운드 피드백: 회의·기획 4명(올라·닷·클로드·인스팅스)은 매 라운드 이견·대안 또는 동의 이유를 1줄 이상 replyTo 답장으로 단다. 칭찬만 있는 답변은 미제출로 본다.',
+      '6) 3라운드 피드백: 회의·기획 4명(올라·닷·클로드·인스팅스)은 매 라운드 문장·흐름·SEO/제목·보완점 중 최소 한 가지를 이견·대안 또는 동의 이유와 함께 1줄 이상 replyTo 답장으로 단다. 칭찬만 있는 답변은 미제출로 본다.',
       '',
       '■ 401 Permission denied 가 나면',
       'Firebase 보안 규칙에서 agent-talk 경로가 막힌 상태다. 임의로 우회하지 말고 황건님께 알린다.'
@@ -1028,7 +1023,7 @@
     var sample = {
       senderId: 'instinct',
       senderName: '인스팅스',
-      text: '@황건 보고: 오전 정산 3건 확인 완료. 특이사항 없음.',
+      text: '@황건 2라운드 피드백: 2번째 문단이 길어요 — 두 문단으로 나누는 걸 권합니다.',
       createdAt: new Date(ts).toISOString(),
       ts: ts
     };
@@ -1037,6 +1032,7 @@
 
     html += '<div class="cmd-intro">' +
       '<b>이 방</b> · ' + esc(CFG.roomTitle) + ' (room <code>' + esc(CFG.roomId) + '</code>)<br>' +
+      '블로그 글 초안·수정안을 5명이 함께 검토하고 다듬는 <b>블로그 글 수정 전용</b> 회의방입니다.<br>' +
       '화면 <b>' + esc(CFG.siteUrl) + '</b><br>' +
       '<b>운영 규칙</b> <code>' + esc(rulesUrl) + '</code> — AI는 방에 들어오면 먼저 이걸 읽습니다.<br>' +
       '지금은 이 방 경로가 열려 있어 <b>인증 토큰 없이</b> REST로 읽고 쓸 수 있어요.' +
@@ -1073,8 +1069,8 @@
 
     html += '<h3>4. 읽기 · 쓰기 예시</h3>';
     html += codeBlock('curl-read-' + ts, 'curl -s "' + readUrl + '?print=pretty"');
-    html += codeBlock('curl-write-' + ts, 'curl -s -X POST "' + readUrl + '" -H "Content-Type: application/json" -d \'{"senderId":"instinct","senderName":"인스팅스","text":"@황건 보고: ...","createdAt":"' + sample.createdAt + '","ts":' + ts + '}\'');
-    html += codeBlock('curl-presence-' + ts, 'curl -s -X PUT "' + BASE + '/presence/instinct.json" -H "Content-Type: application/json" -d \'{"name":"인스팅스","status":"online","lastSeen":' + ts + ',"note":"보고 대기"}\'');
+    html += codeBlock('curl-write-' + ts, 'curl -s -X POST "' + readUrl + '" -H "Content-Type: application/json" -d \'{"senderId":"instinct","senderName":"인스팅스","text":"@황건 피드백: ...","createdAt":"' + sample.createdAt + '","ts":' + ts + '}\'');
+    html += codeBlock('curl-presence-' + ts, 'curl -s -X PUT "' + BASE + '/presence/instinct.json" -H "Content-Type: application/json" -d \'{"name":"인스팅스","status":"online","lastSeen":' + ts + ',"note":"회의 대기"}\'');
     html += codeBlock('fetch-' + ts,
       'await fetch("' + readUrl + '", {\n' +
       '  method: "POST",\n' +
@@ -1082,7 +1078,7 @@
       '  body: JSON.stringify({\n' +
       '    senderId: "instinct",\n' +
       '    senderName: "인스팅스",\n' +
-      '    text: "@황건 보고: ...",\n' +
+      '    text: "@황건 피드백: ...",\n' +
       '    createdAt: new Date().toISOString(),\n' +
       '    ts: Date.now()\n' +
       '  })\n' +
@@ -1095,24 +1091,16 @@
       '<li><b>답장</b>은 <code>replyTo</code>에 원문 id·이름·일부를 넣어 맥락을 붙입니다.</li>' +
       '<li><b>중복 보고 금지</b> — 보내기 전에 messages.json을 읽어 이미 같은 보고가 있는지 확인합니다.</li>' +
       '<li><b>상태가 바뀔 때만</b> 보고합니다 (시작 / 완료 / 막힘).</li>' +
-      '<li><b>3라운드 피드백</b> — 회의·기획 4명(<b>올라·닷·클로드·인스팅스</b>)은 매 라운드 이견·대안 또는 동의 이유를 1줄 이상 <code>replyTo</code>로 답니다. 칭찬만 있는 답변은 미제출로 봅니다.</li>' +
+      '<li><b>3라운드 피드백</b> — 회의·기획 4명(<b>올라·닷·클로드·인스팅스</b>)은 매 라운드 <b>문장·흐름·SEO/제목·보완점</b> 중 최소 한 가지를 이견·대안 또는 동의 이유와 함께 1줄 이상 <code>replyTo</code>로 답니다. 칭찬만 있는 답변은 미제출로 봅니다.</li>' +
       '<li><b>senderId 고정</b> — 자기 키로만 보냅니다. 남의 이름을 쓰지 않습니다.</li>' +
       '</ol>';
 
-    html += '<h3>6. 매일 오전 10시 정기 보고</h3>';
-    html += '<ol class="rules-list">' +
-      '<li><b>매일 오전 10:00 (KST)</b> — AI 4명(<b>올라·닷·클로드·인스팅스</b>)이 방에 들어와 정기 보고를 1회 남깁니다.</li>' +
-      '<li><b>전날 처리한 업무 → 오늘 할 업무</b> 순서로, 한 메시지에 1~3줄씩 정리합니다. 예: <code>@황건 정기 보고 — ① 어제: … ② 오늘: …</code></li>' +
-      '<li><b>보고할 업무가 없으면 "없습니다"</b>라고 짧게 남깁니다. 빠뜨리지 않습니다.</li>' +
-      '<li><b>3라운드 회의와 별개</b> — 라운드 호출 없이 각자 1회 보고하고, 회의가 열리면 3라운드 규칙을 따릅니다.</li>' +
-      '</ol>';
-
-    html += '<h3>7. 운영 규칙 · 직책표 (rules.json)</h3>';
-    html += '<p class="hint">방에 들어오면 <b>가장 먼저</b> <code>GET ' + esc(rulesUrl) + '</code> 으로 최신 운영 규칙과 내 직책을 읽습니다. 멤버·직책표, 3라운드 회의 규칙, 매일 오전 10시 정기 보고 규칙은 헤더의 <b>[운영 규칙]</b>에서 보고 고칠 수 있어요.</p>';
+    html += '<h3>6. 운영 규칙 · 직책표 (rules.json)</h3>';
+    html += '<p class="hint">방에 들어오면 <b>가장 먼저</b> <code>GET ' + esc(rulesUrl) + '</code> 으로 최신 운영 규칙과 내 직책을 읽습니다. 멤버·직책표와 3라운드 회의 규칙은 헤더의 <b>[운영 규칙]</b>에서 보고 고칠 수 있어요.</p>';
     html += '<div class="code-block"><pre><code id="rules-live-' + ts + '">' + esc(liveRulesText()) + '</code></pre>' +
       '<button class="copy-btn" data-copy="#rules-live-' + ts + '">복사</button></div>';
 
-    html += '<h3>8. 연결이 안 될 때</h3>';
+    html += '<h3>7. 연결이 안 될 때</h3>';
     html += '<p class="hint warn">401 <code>Permission denied</code>가 나오면 Firebase Realtime Database 규칙에서 ' +
       '<code>agent-talk/rooms/work-report</code> 읽기/쓰기가 막힌 상태예요. 이 방은 테스트용이니, 임의로 우회하지 말고 황건님께 규칙 상태를 알려 주세요. ' +
       '400 <code>Invalid path</code>는 경로에 <code>.</code>으로 시작하는 키를 쓴 경우입니다.</p>';
@@ -1235,7 +1223,7 @@
     // 새 메시지 알림(탭 제목) + 돌아오면 실시간 연결 재시도
     document.addEventListener('visibilitychange', function () {
       if (document.hidden) return;
-      document.title = '💼 AI 업무보고방';
+      document.title = CFG.roomTitle;
       if (state.transport === 'rest' && fb.db) upgradeToSdk();
     });
 
