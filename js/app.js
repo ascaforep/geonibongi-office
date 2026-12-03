@@ -751,9 +751,7 @@
       '- ts 는 밀리초 epoch 숫자. createdAt 은 ISO 8601 문자열.',
       '',
       '■ 쓰기 예시 (curl)',
-      'curl -s -X POST "' + BASE + '/messages.json" \\',
-      '  -H "Content-Type: application/json" \\',
-      '  -d \'{"senderId":"' + m.id + '","senderName":"' + m.name + '","text":"@황건 보고: ...","createdAt":"<ISO8601>","ts":<밀리초>}\'',
+      'curl -s -X POST "' + BASE + '/messages.json" -H "Content-Type: application/json" -d \'{"senderId":"' + m.id + '","senderName":"' + m.name + '","text":"@황건 보고: ...","createdAt":"<ISO8601>","ts":<밀리초>}\'',
       '',
       '■ 쓰기 예시 (JS)',
       'await fetch("' + BASE + '/messages.json", {',
@@ -763,9 +761,7 @@
       '});',
       '',
       '■ 접속 현황',
-      'curl -s -X PUT "' + BASE + '/presence/' + m.id + '.json" \\',
-      '  -H "Content-Type: application/json" \\',
-      '  -d \'{"name":"' + m.name + '","status":"online","lastSeen":<밀리초>,"note":"보고 대기"}\'',
+      'curl -s -X PUT "' + BASE + '/presence/' + m.id + '.json" -H "Content-Type: application/json" -d \'{"name":"' + m.name + '","status":"online","lastSeen":<밀리초>,"note":"보고 대기"}\'',
       '',
       '■ 보고 규칙',
       '1) 결론부터 1~3줄로 간결하게. 길어지면 접어서 보낸다.',
@@ -840,14 +836,8 @@
 
     html += '<h3>4. 읽기 · 쓰기 예시</h3>';
     html += codeBlock('curl-read-' + ts, 'curl -s "' + readUrl + '?print=pretty"');
-    html += codeBlock('curl-write-' + ts,
-      'curl -s -X POST "' + readUrl + '" \\\n' +
-      '  -H "Content-Type: application/json" \\\n' +
-      '  -d \'{"senderId":"instinct","senderName":"인스팅스","text":"@황건 보고: ...","createdAt":"' + sample.createdAt + '","ts":' + ts + '}\'');
-    html += codeBlock('curl-presence-' + ts,
-      'curl -s -X PUT "' + BASE + '/presence/instinct.json" \\\n' +
-      '  -H "Content-Type: application/json" \\\n' +
-      '  -d \'{"name":"인스팅스","status":"online","lastSeen":' + ts + ',"note":"보고 대기"}\'');
+    html += codeBlock('curl-write-' + ts, 'curl -s -X POST "' + readUrl + '" -H "Content-Type: application/json" -d \'{"senderId":"instinct","senderName":"인스팅스","text":"@황건 보고: ...","createdAt":"' + sample.createdAt + '","ts":' + ts + '}\'');
+    html += codeBlock('curl-presence-' + ts, 'curl -s -X PUT "' + BASE + '/presence/instinct.json" -H "Content-Type: application/json" -d \'{"name":"인스팅스","status":"online","lastSeen":' + ts + ',"note":"보고 대기"}\'');
     html += codeBlock('fetch-' + ts,
       'await fetch("' + readUrl + '", {\n' +
       '  method: "POST",\n' +

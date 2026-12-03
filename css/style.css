@@ -241,7 +241,7 @@ code, pre { font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, m
 
 .presence-item:hover { background: #F1F4F7; }
 
-.presence-item .avatar { width: 30px; height: 30px; font-size: 15px; }
+.presence-item .avatar { width: 30px; height: 30px; font-size: 15px; margin-top: 0; }
 
 .presence-main { min-width: 0; flex: 1; }
 
