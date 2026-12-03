@@ -510,6 +510,8 @@ code, pre { font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, m
 }
 
 /* ---------- 빈 방 안내 ---------- */
+.chat-list.is-empty { justify-content: center; min-height: 100%; }
+
 .empty {
   margin: 26px auto 10px;
   max-width: 460px;

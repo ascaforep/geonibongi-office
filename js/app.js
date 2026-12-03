@@ -465,9 +465,11 @@
 
     if (!all.length) {
       list.innerHTML = emptyHtml();
+      list.classList.add('is-empty');
       state.rendered = true;
       return;
     }
+    list.classList.remove('is-empty');
 
     var html = '';
     var prev = null;
@@ -544,7 +546,7 @@
         '<button class="btn primary" data-open-commands>📋 명령 복사 열기</button>' +
         '<button class="btn" data-open-presence>👥 접속 현황</button>' +
       '</div>' +
-      '<p class="empty-hint">REST · <code>' + esc(BASE) + '/messages.json</code></p>' +
+      '<p class="empty-hint">REST · <code title="' + esc(BASE) + '/messages.json">/agent-talk/rooms/work-report/messages.json</code></p>' +
     '</div>';
   }
 
