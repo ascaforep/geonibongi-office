@@ -286,16 +286,31 @@
   }
 
   function presencePing() {
-    if (!fb.db || state.transport !== 'sdk') return;
-    try {
-      fb.db.ref(BASE + '/presence/' + ME.id).update({
-        name: ME.name,
-        role: ME.role || '',
-        status: 'online',
-        lastSeen: Date.now(),
-        note: '웹에서 접속 중'
-      }).catch(function () { /* 규칙이 막혀 있으면 표시만 안 됩니다 */ });
-    } catch (e) { /* noop */ }
+    if (state.transport === 'sdk' && fb.db) {
+      try {
+        fb.db.ref(BASE + '/presence/' + ME.id).update({
+          name: ME.name,
+          role: ME.role || '',
+          status: 'online',
+          lastSeen: Date.now(),
+          note: '웹에서 접속 중'
+        }).catch(function () { /* 규칙이 막혀 있으면 표시만 안 됩니다 */ });
+      } catch (e) { /* noop */ }
+      return;
+    }
+    if (state.transport === 'rest') {
+      fetch(BASE + '/presence/' + ME.id + '.json', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: ME.name,
+          role: ME.role || '',
+          status: 'online',
+          lastSeen: Date.now(),
+          note: '웹에서 접속 중 (REST)'
+        })
+      }).catch(function () { /* noop */ });
+    }
   }
 
   function startRest(reason) {
@@ -306,6 +321,9 @@
     restPoll(true);
     stopRest();
     state.pollTimer = setInterval(function () { restPoll(false); }, POLL_MS);
+    clearInterval(state.presenceTimer);
+    state.presenceTimer = setInterval(presencePing, 45000);
+    presencePing();
   }
 
   function stopRest() {
