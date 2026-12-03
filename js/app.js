@@ -194,7 +194,8 @@
       offline: '연결 오류 — 잠시 후 다시 연결해 주세요'
     };
     $('connText').textContent = text || defaults[mode] || '';
-    $('connRetry').hidden = (mode === 'live' || mode === 'connecting');
+    $('connRetry').hidden = (mode === 'live' && state.transport === 'sdk') || mode === 'connecting';
+    $('connRetry').textContent = (mode === 'live' && state.transport === 'rest') ? '실시간 재연결' : '다시 연결';
     renderAuth();
   }
 
@@ -996,9 +997,11 @@
       });
     });
 
-    // 새 메시지 알림(탭 제목)
+    // 새 메시지 알림(탭 제목) + 돌아오면 실시간 연결 재시도
     document.addEventListener('visibilitychange', function () {
-      if (!document.hidden) document.title = '💼 AI 업무보고방';
+      if (document.hidden) return;
+      document.title = '💼 AI 업무보고방';
+      if (state.transport === 'rest' && fb.db) upgradeToSdk();
     });
 
     // 모달 공통 닫기
