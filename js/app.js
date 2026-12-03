@@ -234,7 +234,7 @@
       attachSdk();
     } catch (e) {
       console.warn('Firebase init failed', e);
-      startRest('실시간 SDK 초기화에 실패해 REST API로 연결합니다.');
+      startRest('SDK 초기화 실패(' + ((e && (e.code || e.message)) || e) + ') · REST API로 연결합니다.');
     }
   }
 
@@ -908,8 +908,9 @@
       if (fb.db) {
         attachSdk();
       } else {
+        fb = { app: null, db: null, auth: null };
         state.transport = 'none';
-        startRest('다시 연결합니다.');
+        initDb();
       }
     });
 
