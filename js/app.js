@@ -13,7 +13,8 @@
   var MEMBERS = CFG.members;
   var ME = MEMBERS.filter(function (m) { return m.mine; })[0] || MEMBERS[0];
   var DB_ROOT = (CFG.firebase.config.databaseURL || '').replace(/\/+$/, '');
-  var BASE = DB_ROOT + '/' + CFG.basePath;
+  var BASE = DB_ROOT + '/' + CFG.basePath;      // REST 용 전체 URL
+  var PATH = CFG.basePath;                      // SDK 용 경로
   var SENDER_KEY = 'ai-report-room:sender';
   var CONT_MS = 5 * 60 * 1000;      // 5분 안에 이어 보내면 이름·프로필 접기
   var POLL_MS = 6000;
@@ -245,7 +246,7 @@
     stopRest();
     state.transport = 'sdk';
 
-    var mref = fb.db.ref(BASE + '/messages');
+    var mref = fb.db.ref(PATH + '/messages');
     mref.off();
     mref.on('value', function (snap) {
       state.messages = toArray(snap.val());
@@ -263,7 +264,7 @@
         : '실시간 연결이 끊겨 REST로 다시 시도합니다.');
     });
 
-    var pref = fb.db.ref(BASE + '/presence');
+    var pref = fb.db.ref(PATH + '/presence');
     pref.off();
     pref.on('value', function (snap) {
       state.presence = snap.val() || {};
@@ -272,7 +273,7 @@
 
     // 내 접속 표시
     try {
-      var myRef = fb.db.ref(BASE + '/presence/' + ME.id);
+      var myRef = fb.db.ref(PATH + '/presence/' + ME.id);
       myRef.onDisconnect().update({
         status: 'offline',
         lastSeen: firebase.database.ServerValue.TIMESTAMP
@@ -292,7 +293,7 @@
   function presencePing() {
     if (state.transport === 'sdk' && fb.db) {
       try {
-        fb.db.ref(BASE + '/presence/' + ME.id).update({
+        fb.db.ref(PATH + '/presence/' + ME.id).update({
           name: ME.name,
           role: ME.role || '',
           status: 'online',
@@ -321,7 +322,7 @@
     if (state.transport === 'rest') { if (reason) setMode(state.mode === 'live' ? 'live' : state.mode); return; }
     state.transport = 'rest';
     state.fallbackReason = reason || '';
-    if (fb.db) { try { fb.db.ref(BASE + '/messages').off(); fb.db.ref(BASE + '/presence').off(); } catch (e) {} }
+    if (fb.db) { try { fb.db.ref(PATH + '/messages').off(); fb.db.ref(PATH + '/presence').off(); } catch (e) {} }
     if (reason) console.info(reason);
     restPoll(true);
     stopRest();
@@ -415,7 +416,7 @@
     };
 
     if (fb.db && state.transport === 'sdk') {
-      fb.db.ref(BASE + '/messages').push(msg)
+      fb.db.ref(PATH + '/messages').push(msg)
         .then(function () { done(true); })
         .catch(function (err) {
           console.warn('push failed', err);
